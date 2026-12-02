@@ -71,6 +71,10 @@ spec:
                 description: Helm values merged with defaults (fullnameOverride, nameOverride, clusterName).
                 type: object
                 x-kubernetes-preserve-unknown-fields: true
+              chartVersion:
+                description: Pin the controller Helm chart version during import or a staged upgrade. Defaults to the version bundled with this stack.
+                type: string
+                minLength: 1
               overrideAllValues:
                 description: Helm values that replace all defaults. Must include clusterName.
                 type: object
@@ -79,6 +83,10 @@ spec:
                 description: AWS configuration for Pod Identity.
                 type: object
                 properties:
+                  managePodIdentity:
+                    description: Manage the IAM role and EKS association for the service account. Set false when identity is managed separately.
+                    type: boolean
+                    default: true
                   region:
                     description: AWS region for the EKS cluster.
                     type: string

@@ -179,6 +179,38 @@ _items = [
             ]
         }
     }
+    metav1alpha1.CompositionTest {
+        metadata.name = "externally-managed-identity"
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            xrPath = "examples/lbcstacks/external-identity.yaml"
+            timeoutSeconds = 60
+            validate = False
+            observedResources = [{
+                apiVersion = "helm.m.crossplane.io/v1beta1"
+                kind = "Release"
+                metadata.name = "existing"
+                metadata.namespace = "default"
+                metadata.annotations = {"crossplane.io/composition-resource-name" = "helm-release-alb"}
+                status.conditions = [{type = "Ready", status = "True"}]
+            }]
+            assertResources = [
+                {
+                    apiVersion = "helm.m.crossplane.io/v1beta1"
+                    kind = "Release"
+                    metadata.name = "existing"
+                    spec.forProvider.chart.version = "3.5.0"
+                }
+                {
+                    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                    kind = "LBCStack"
+                    metadata.name = "existing"
+                    status.ready = True
+                }
+            ]
+        }
+    }
 ]
 
 items = _items

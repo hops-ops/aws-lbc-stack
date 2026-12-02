@@ -62,6 +62,7 @@
   "managementPolicies" $managementPolicies
   "labels" $labels
   "helm" (dict
+    "chartVersion" ($spec.chartVersion | default "")
     "providerConfigRef" $helmProviderConfigRef
     "releaseName" ($spec.name | default $name)
     "namespace" $namespace
@@ -69,6 +70,7 @@
     "overrideAllValues" ($spec.overrideAllValues | default dict)
   )
   "aws" (dict
+    "managePodIdentity" (dig "managePodIdentity" true $aws)
     "region" $awsRegion
     "vpcId" ($aws.vpcId | default "")
     "providerConfigRef" $awsProviderConfigRef

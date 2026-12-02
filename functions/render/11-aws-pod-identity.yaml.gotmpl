@@ -3,6 +3,7 @@
 # AWS Pod Identity for ALB controller permissions
 #
 
+{{- if $state.aws.managePodIdentity }}
 ---
 apiVersion: aws.hops.ops.com.ai/v1alpha1
 kind: PodIdentity
@@ -298,4 +299,5 @@ spec:
     resourceRef:
       name: {{ $state.helm.releaseName }}
   replayDeletion: true
+{{- end }}
 {{- end }}

@@ -1,0 +1,11 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: LBCStack
+metadata:
+  name: existing
+  namespace: default
+spec:
+  clusterName: example
+  aws:
+    region: us-east-2
+    managePodIdentity: false
+  chartVersion: 3.5.0
