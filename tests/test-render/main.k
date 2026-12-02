@@ -179,6 +179,37 @@ _items = [
             ]
         }
     }
+    metav1alpha1.CompositionTest {
+        metadata.name = "import-existing-identity"
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            xrPath = "examples/lbcstacks/import-identity.yaml"
+            timeoutSeconds = 60
+            validate = False
+            assertResources = [
+                {
+                    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                    kind = "PodIdentity"
+                    metadata.name = "existing-controller"
+                    spec = {
+                        managementPolicies = ["Observe"]
+                        roleNameOverride = "example-controller"
+                        role.externalName = "example-controller"
+                        association.externalName = "a-0123456789abcdef0"
+                        inlinePolicy = []
+                        managedPolicyArns = []
+                    }
+                }
+                {
+                    apiVersion = "helm.m.crossplane.io/v1beta1"
+                    kind = "Release"
+                    metadata.name = "existing"
+                    spec.forProvider.chart.version = "3.5.0"
+                }
+            ]
+        }
+    }
 ]
 
 items = _items

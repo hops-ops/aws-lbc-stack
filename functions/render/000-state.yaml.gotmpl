@@ -55,13 +55,14 @@
 # ==============================================================================
 {{- $state := dict
   "name" $name
-  "podIdentityName" $name
+  "podIdentityName" (dig "podIdentity" "name" $name $aws)
   "usageName" (printf "%s-delete-helm-lbc-before-pod-identity" $name)
   "clusterName" $clusterName
   "namespace" $namespace
   "managementPolicies" $managementPolicies
   "labels" $labels
   "helm" (dict
+    "chartVersion" ($spec.chartVersion | default "")
     "providerConfigRef" $helmProviderConfigRef
     "releaseName" ($spec.name | default $name)
     "namespace" $namespace
@@ -69,6 +70,7 @@
     "overrideAllValues" ($spec.overrideAllValues | default dict)
   )
   "aws" (dict
+    "podIdentity" ($aws.podIdentity | default dict)
     "region" $awsRegion
     "vpcId" ($aws.vpcId | default "")
     "providerConfigRef" $awsProviderConfigRef

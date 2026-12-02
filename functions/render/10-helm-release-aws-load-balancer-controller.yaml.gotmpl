@@ -32,7 +32,11 @@ spec:
     chart:
       name: aws-load-balancer-controller
       repository: https://aws.github.io/eks-charts
+      {{- if $state.helm.chartVersion }}
+      version: {{ $state.helm.chartVersion | quote }}
+      {{- else }}
       version: 3.7.0
+      {{- end }}
     namespace: {{ $state.helm.namespace }}
     {{- if $state.helm.overrideAllValues }}
     values:
