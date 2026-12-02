@@ -25,7 +25,7 @@ generate-configuration:
 # Format: example_path::observed_resources_path (observed_resources_path is optional)
 EXAMPLES := \
     examples/lbcstacks/minimal.yaml:: \
-    examples/lbcstacks/external-identity.yaml:: \
+    examples/lbcstacks/import-identity.yaml:: \
     examples/lbcstacks/standard.yaml::
 
 # Render all examples (parallel execution, output shown per-job when complete)

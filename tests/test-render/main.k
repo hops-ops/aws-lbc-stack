@@ -180,33 +180,32 @@ _items = [
         }
     }
     metav1alpha1.CompositionTest {
-        metadata.name = "externally-managed-identity"
+        metadata.name = "import-existing-identity"
         spec = {
             compositionPath = "apis/lbcstacks/composition.yaml"
             xrdPath = "apis/lbcstacks/definition.yaml"
-            xrPath = "examples/lbcstacks/external-identity.yaml"
+            xrPath = "examples/lbcstacks/import-identity.yaml"
             timeoutSeconds = 60
             validate = False
-            observedResources = [{
-                apiVersion = "helm.m.crossplane.io/v1beta1"
-                kind = "Release"
-                metadata.name = "existing"
-                metadata.namespace = "default"
-                metadata.annotations = {"crossplane.io/composition-resource-name" = "helm-release-alb"}
-                status.conditions = [{type = "Ready", status = "True"}]
-            }]
             assertResources = [
+                {
+                    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                    kind = "PodIdentity"
+                    metadata.name = "existing-controller"
+                    spec = {
+                        managementPolicies = ["Observe"]
+                        roleNameOverride = "example-controller"
+                        role.externalName = "example-controller"
+                        association.externalName = "a-0123456789abcdef0"
+                        inlinePolicy = []
+                        managedPolicyArns = []
+                    }
+                }
                 {
                     apiVersion = "helm.m.crossplane.io/v1beta1"
                     kind = "Release"
                     metadata.name = "existing"
                     spec.forProvider.chart.version = "3.5.0"
-                }
-                {
-                    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
-                    kind = "LBCStack"
-                    metadata.name = "existing"
-                    status.ready = True
                 }
             ]
         }

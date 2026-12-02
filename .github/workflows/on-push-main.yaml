@@ -28,7 +28,7 @@ jobs:
       examples: |
         [
           { "example": "examples/lbcstacks/minimal.yaml" },
-          { "example": "examples/lbcstacks/external-identity.yaml" },
+          { "example": "examples/lbcstacks/import-identity.yaml" },
           { "example": "examples/lbcstacks/standard.yaml" }
         ]
       api_path: apis/lbcstacks

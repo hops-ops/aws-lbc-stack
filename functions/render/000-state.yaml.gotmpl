@@ -55,7 +55,7 @@
 # ==============================================================================
 {{- $state := dict
   "name" $name
-  "podIdentityName" $name
+  "podIdentityName" (dig "podIdentity" "name" $name $aws)
   "usageName" (printf "%s-delete-helm-lbc-before-pod-identity" $name)
   "clusterName" $clusterName
   "namespace" $namespace
@@ -70,7 +70,7 @@
     "overrideAllValues" ($spec.overrideAllValues | default dict)
   )
   "aws" (dict
-    "managePodIdentity" (dig "managePodIdentity" true $aws)
+    "podIdentity" ($aws.podIdentity | default dict)
     "region" $awsRegion
     "vpcId" ($aws.vpcId | default "")
     "providerConfigRef" $awsProviderConfigRef

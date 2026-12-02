@@ -36,8 +36,8 @@
 # Compute status output
 # ==============================================================================
 
-# Only wait for the identity when this stack manages it.
-{{- $ready := and $helmReleaseReady (or (not $state.aws.managePodIdentity) $podIdentityReady) }}
+# Overall readiness requires both workload installation and AWS Pod Identity.
+{{- $ready := and $helmReleaseReady $podIdentityReady }}
 
 {{- $state = set $state "observed" (dict
   "helmRelease" (dict "ready" $helmReleaseReady)
