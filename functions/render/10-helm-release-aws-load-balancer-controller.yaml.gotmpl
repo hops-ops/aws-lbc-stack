@@ -35,7 +35,8 @@ spec:
       {{- if $state.helm.chartVersion }}
       version: {{ $state.helm.chartVersion | quote }}
       {{- else }}
-      version: 3.7.0
+      # renovate: datasource=helm depName=aws-load-balancer-controller registryUrl=https://aws.github.io/eks-charts
+      version: 3.8.0
       {{- end }}
     namespace: {{ $state.helm.namespace }}
     {{- if $state.helm.overrideAllValues }}

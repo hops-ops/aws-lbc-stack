@@ -32,6 +32,7 @@ _items = [
                     apiVersion = "helm.m.crossplane.io/v1beta1"
                     kind = "Release"
                     metadata.name = "test-alb"
+                    spec.forProvider.chart.version = "3.8.0"
                     spec.forProvider.values = {
                         clusterName = "test-cluster"
                         resources = {
