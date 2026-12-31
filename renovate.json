@@ -56,18 +56,29 @@
       "semanticCommitScope": "deps"
     },
     {
-      "description": "Use feat(deps): commit prefix for other Crossplane packages from Docker registries",
+      "description": "Use feat(deps): commit prefix for runtime packages and Helm charts",
       "matchManagers": [
         "custom.regex"
       ],
       "matchDatasources": [
-        "docker"
+        "docker",
+        "helm"
       ],
       "semanticCommitType": "feat",
       "semanticCommitScope": "deps"
     }
   ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Helm chart versions behind conditional defaults",
+      "managerFilePatterns": [
+        "/\\.yaml\\.gotmpl$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\s+version:\\s*\\\"?(?<currentValue>[0-9][^\\s\\\"']*)"
+      ]
+    },
     {
       "customType": "regex",
       "description": "hops-ops Crossplane configurations (tracked via GitHub Releases)",
