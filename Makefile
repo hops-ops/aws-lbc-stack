@@ -26,7 +26,8 @@ generate-configuration:
 EXAMPLES := \
     examples/lbcstacks/minimal.yaml:: \
     examples/lbcstacks/import-identity.yaml:: \
-    examples/lbcstacks/standard.yaml::
+    examples/lbcstacks/standard.yaml:: \
+    examples/lbcstacks/managed-crds.yaml::
 
 # Render all examples (parallel execution, output shown per-job when complete)
 render\:all:

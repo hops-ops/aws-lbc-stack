@@ -76,7 +76,8 @@
         "/\\.yaml\\.gotmpl$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\s+version:\\s*\\\"?(?<currentValue>[0-9][^\\s\\\"']*)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\s+version:\\s*\\\"?(?<currentValue>[0-9][^\\s\\\"']*)",
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\s+\\{\\{-\\s+\\$defaultChartVersion\\s*:=\\s*\"(?<currentValue>[0-9][^\"\\s]*)\""
       ]
     },
     {

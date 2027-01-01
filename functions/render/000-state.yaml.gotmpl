@@ -14,6 +14,10 @@
 {{- $clusterName := $spec.clusterName | default $name }}
 {{- $namespace := $spec.namespace | default "kube-system" }}
 {{- $managementPolicies := $spec.managementPolicies | default (list "*") }}
+# renovate: datasource=helm depName=aws-load-balancer-controller registryUrl=https://aws.github.io/eks-charts
+{{- $defaultChartVersion := "3.8.0" }}
+{{- $selectedChartVersion := $spec.chartVersion | default $defaultChartVersion }}
+{{- $crdProviderConfigRef := $spec.kubernetesProviderConfigRef | default dict }}
 
 # Labels
 {{- $defaultLabels := dict

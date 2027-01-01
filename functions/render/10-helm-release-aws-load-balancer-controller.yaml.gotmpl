@@ -18,6 +18,7 @@
 {{- end }}
 {{- $mergedValues := mergeOverwrite $chartDefaults ($state.helm.values | default dict) }}
 
+{{- if $releaseChartVersion }}
 ---
 apiVersion: helm.m.crossplane.io/v1beta1
 kind: Release
@@ -32,12 +33,7 @@ spec:
     chart:
       name: aws-load-balancer-controller
       repository: https://aws.github.io/eks-charts
-      {{- if $state.helm.chartVersion }}
-      version: {{ $state.helm.chartVersion | quote }}
-      {{- else }}
-      # renovate: datasource=helm depName=aws-load-balancer-controller registryUrl=https://aws.github.io/eks-charts
-      version: 3.8.0
-      {{- end }}
+      version: {{ $releaseChartVersion | quote }}
     namespace: {{ $state.helm.namespace }}
     {{- if $state.helm.overrideAllValues }}
     values:
@@ -50,3 +46,5 @@ spec:
   providerConfigRef:
     name: {{ $state.helm.providerConfigRef.name }}
     kind: {{ $state.helm.providerConfigRef.kind }}
+
+{{- end }}

@@ -5,6 +5,71 @@ import models.k8s.apimachinery.pkg.apis.meta.v1 as metav1
 # Unit tests for aws LBCStack XRD
 # ==============================================================================
 
+
+# CRD adoption is opt-in. A Helm Release must stay at its observed version
+# until every bundled CRD is established and observed at the bundle version.
+_crds = [
+    {name = "albtargetcontrolconfigs.elbv2.k8s.aws", resourceName = "aws-load-balancer-controller-crd-3b589a161ba9a1cc"}
+    {name = "globalaccelerators.aga.k8s.aws", resourceName = "aws-load-balancer-controller-crd-ee9a98153b634499"}
+    {name = "ingressclassparams.elbv2.k8s.aws", resourceName = "aws-load-balancer-controller-crd-8afefebd09ce2e0f"}
+    {name = "targetgroupbindings.elbv2.k8s.aws", resourceName = "aws-load-balancer-controller-crd-593de6d98d09be37"}
+    {name = "listenerruleconfigurations.gateway.k8s.aws", resourceName = "aws-load-balancer-controller-crd-711a289a8ea380b1"}
+    {name = "loadbalancerconfigurations.gateway.k8s.aws", resourceName = "aws-load-balancer-controller-crd-b671ed8a7fd1e303"}
+    {name = "targetgroupconfigurations.gateway.k8s.aws", resourceName = "aws-load-balancer-controller-crd-1d4f00c0636a3ee0"}
+]
+_crdXR = {
+    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+    kind = "LBCStack"
+    metadata.name = "aws-load-balancer-controller"
+    spec = {
+        clusterName = "test-cluster"
+        kubernetesProviderConfigRef = {name = "test-kubernetes", kind = "ProviderConfig"}
+        aws.region = "us-east-1"
+    }
+}
+_oldRelease = {
+    apiVersion = "helm.m.crossplane.io/v1beta1"
+    kind = "Release"
+    metadata = {
+        name = "aws-load-balancer-controller"
+        annotations = {"crossplane.io/composition-resource-name" = "helm-release-alb"}
+    }
+    spec.forProvider.chart = {name = "aws-load-balancer-controller", version = "3.5.0"}
+}
+_readyCRDs = [
+    {
+        apiVersion = "kubernetes.m.crossplane.io/v1alpha1"
+        kind = "Object"
+        metadata = {
+            name = crd.resourceName
+            annotations = {"crossplane.io/composition-resource-name" = "crd-" + crd.name}
+        }
+        status = {
+            conditions = [{type = "Ready", status = "True"}, {type = "Synced", status = "True"}]
+            atProvider.manifest = {
+                metadata.annotations = {"hops.ops.com.ai/lbc-crd-chart-version" = "3.8.0"}
+                status.conditions = [{type = "Established", status = "True"}]
+            }
+        }
+    } for crd in _crds
+]
+_crdAssertions = [
+    {
+        apiVersion = "kubernetes.m.crossplane.io/v1alpha1"
+        kind = "Object"
+        metadata.name = crd.resourceName
+        spec = {
+            managementPolicies = ["Observe", "Create", "Update"]
+            providerConfigRef = {name = "test-kubernetes", kind = "ProviderConfig"}
+            forProvider.manifest = {
+                apiVersion = "apiextensions.k8s.io/v1"
+                kind = "CustomResourceDefinition"
+                metadata.name = crd.name
+            }
+        }
+    } for crd in _crds
+]
+
 _items = [
     # ==========================================================================
     # Test 1: Minimal input renders Helm Release and Pod Identity
@@ -211,6 +276,41 @@ _items = [
             ]
         }
     }
+    metav1alpha1.CompositionTest {
+        metadata.name = "bundled-crds-retain-old-chart-until-established"
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            timeoutSeconds = 60
+            validate = False
+            xr = _crdXR
+            observedResources = [_oldRelease] + _readyCRDs[:6]
+            assertResources = _crdAssertions + [{
+                apiVersion = "helm.m.crossplane.io/v1beta1"
+                kind = "Release"
+                metadata.name = "aws-load-balancer-controller"
+                spec.forProvider.chart.version = "3.5.0"
+            }]
+        }
+    }
+    metav1alpha1.CompositionTest {
+        metadata.name = "bundled-crds-established-select-new-chart"
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            timeoutSeconds = 60
+            validate = False
+            xr = _crdXR
+            observedResources = [_oldRelease] + _readyCRDs
+            assertResources = _crdAssertions + [{
+                apiVersion = "helm.m.crossplane.io/v1beta1"
+                kind = "Release"
+                metadata.name = "aws-load-balancer-controller"
+                spec.forProvider.chart.version = "3.8.0"
+            }]
+        }
+    }
+
 ]
 
 items = _items

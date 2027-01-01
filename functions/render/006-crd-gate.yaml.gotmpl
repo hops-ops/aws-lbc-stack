@@ -1,0 +1,36 @@
+# Keep an existing release at its observed chart version while the new CRDs
+# reconcile. On a fresh install wait for CRDs before composing the Helm release.
+{{- $releaseChartVersion := $selectedChartVersion }}
+{{- if $manageBundledCRDs }}
+  {{- $crdsReady := true }}
+  {{- range $name := $lbcCRDNames }}
+    {{- $crdObs := get $observed (printf "crd-%s" $name) | default dict }}
+    {{- $crdResource := $crdObs.resource | default dict }}
+    {{- $crdStatus := $crdResource.status | default dict }}
+    {{- $manifest := dig "atProvider" "manifest" (dict) $crdStatus | default dict }}
+    {{- $actualVersion := dig "metadata" "annotations" "hops.ops.com.ai/lbc-crd-chart-version" "" $manifest }}
+    {{- $established := false }}
+    {{- range $condition := dig "status" "conditions" (list) $manifest }}
+      {{- if and (eq $condition.type "Established") (eq $condition.status "True") }}
+        {{- $established = true }}
+      {{- end }}
+    {{- end }}
+    {{- $synced := false }}
+    {{- $ready := false }}
+    {{- range $condition := $crdStatus.conditions | default list }}
+      {{- if and (eq $condition.type "Synced") (eq $condition.status "True") }}
+        {{- $synced = true }}
+      {{- end }}
+      {{- if and (eq $condition.type "Ready") (eq $condition.status "True") }}
+        {{- $ready = true }}
+      {{- end }}
+    {{- end }}
+    {{- if not (and (eq $actualVersion $defaultChartVersion) $established $synced $ready) }}
+      {{- $crdsReady = false }}
+    {{- end }}
+  {{- end }}
+  {{- $_ := set $state.status "ready" (and $state.status.ready $crdsReady) }}
+  {{- if not $crdsReady }}
+    {{- $releaseChartVersion = dig "spec" "forProvider" "chart" "version" "" $helmReleaseResource }}
+  {{- end }}
+{{- end }}
