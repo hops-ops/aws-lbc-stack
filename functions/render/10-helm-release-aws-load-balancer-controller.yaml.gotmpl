@@ -18,26 +18,26 @@
 {{- end }}
 {{- $mergedValues := mergeOverwrite $chartDefaults ($state.helm.values | default dict) }}
 
+{{- if $releaseChartVersion }}
 ---
 apiVersion: helm.m.crossplane.io/v1beta1
 kind: Release
 metadata:
-  name: {{ $state.helm.releaseName }}
+  name: {{ if $holdRelease }}{{ dig "metadata" "name" $state.helm.releaseName $helmReleaseResource }}{{ else }}{{ $state.helm.releaseName }}{{ end }}
   annotations:
     {{ setResourceNameAnnotation "helm-release-alb" }}
   labels: {{ $state.labels | toJson }}
 spec:
   managementPolicies: {{ $state.managementPolicies | toJson }}
+  {{- if $holdRelease }}
+  forProvider: {{ toYaml $helmReleaseResource.spec.forProvider | nindent 4 }}
+  providerConfigRef: {{ toYaml ($helmReleaseResource.spec.providerConfigRef | default $state.helm.providerConfigRef) | nindent 4 }}
+  {{- else }}
   forProvider:
     chart:
       name: aws-load-balancer-controller
       repository: https://aws.github.io/eks-charts
-      {{- if $state.helm.chartVersion }}
-      version: {{ $state.helm.chartVersion | quote }}
-      {{- else }}
-      # renovate: datasource=helm depName=aws-load-balancer-controller registryUrl=https://aws.github.io/eks-charts
-      version: 3.8.0
-      {{- end }}
+      version: {{ $releaseChartVersion | quote }}
     namespace: {{ $state.helm.namespace }}
     {{- if $state.helm.overrideAllValues }}
     values:
@@ -46,7 +46,10 @@ spec:
     values:
       {{- toYaml $mergedValues | nindent 6 }}
     {{- end }}
-  rollbackLimit: 3
   providerConfigRef:
     name: {{ $state.helm.providerConfigRef.name }}
     kind: {{ $state.helm.providerConfigRef.kind }}
+  {{- end }}
+  rollbackLimit: 3
+
+{{- end }}

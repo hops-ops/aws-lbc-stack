@@ -1,0 +1,12 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: LBCStack
+metadata:
+  name: aws-load-balancer-controller
+  namespace: example-env
+spec:
+  clusterName: my-eks-cluster
+  kubernetesProviderConfigRef:
+    name: my-eks-cluster
+    kind: ProviderConfig
+  aws:
+    region: us-east-1

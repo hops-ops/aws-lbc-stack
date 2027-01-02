@@ -12,6 +12,7 @@ on:
       - "apis/**"
       - "examples/**"
       - "functions/**"
+      - "scripts/render-crd-bundle.py"
       - "tests/**"
       - "upbound.yaml"
 
@@ -23,6 +24,16 @@ permissions:
   id-token: write
 
 jobs:
+  crd-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.3
+      - run: python scripts/render-crd-bundle.py --check
+
   validate:
     uses: hops-ops/workflows-crossplane/.github/workflows/validate.yaml@v3.2.0
     with:
@@ -30,7 +41,8 @@ jobs:
         [
           { "example": "examples/lbcstacks/minimal.yaml" },
           { "example": "examples/lbcstacks/import-identity.yaml" },
-          { "example": "examples/lbcstacks/standard.yaml" }
+          { "example": "examples/lbcstacks/standard.yaml" },
+          { "example": "examples/lbcstacks/managed-crds.yaml" }
         ]
       api_path: apis/lbcstacks
       error_on_missing_schemas: true
@@ -63,6 +75,7 @@ jobs:
   version-and-tag:
     name: Version and Tag
     needs:
+      - crd-bundle
       - validate
       - test
       - e2e

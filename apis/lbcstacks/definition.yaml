@@ -51,6 +51,18 @@ spec:
                     enum:
                     - ProviderConfig
                     - ClusterProviderConfig
+              kubernetesProviderConfigRef:
+                description: Optional target-cluster Kubernetes ProviderConfig for managing the bundled controller CRDs. Omit to retain Helm-only behavior. Select the same target cluster as helmProviderConfigRef.
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    minLength: 1
+                  kind:
+                    type: string
+                    enum: [ProviderConfig, ClusterProviderConfig]
+                    default: ProviderConfig
               awsProviderConfigRef:
                 description: Reference to the AWS ProviderConfig. Defaults to "default".
                 type: object
