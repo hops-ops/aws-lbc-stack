@@ -34,7 +34,13 @@ _oldRelease = {
         name = "aws-load-balancer-controller"
         annotations = {"crossplane.io/composition-resource-name" = "helm-release-alb"}
     }
-    spec.forProvider.chart = {name = "aws-load-balancer-controller", version = "3.5.0"}
+    spec = {
+        providerConfigRef = {name = "test-cluster", kind = "ProviderConfig"}
+        forProvider = {
+            chart = {name = "aws-load-balancer-controller", version = "3.5.0"}
+            values = {clusterName = "test-cluster"}
+        }
+    }
 }
 _readyCRDs = [
     {
@@ -47,7 +53,10 @@ _readyCRDs = [
         status = {
             conditions = [{type = "Ready", status = "True"}, {type = "Synced", status = "True"}]
             atProvider.manifest = {
-                metadata.annotations = {"hops.ops.com.ai/lbc-crd-chart-version" = "3.8.0"}
+                metadata.annotations = {
+                    "hops.ops.com.ai/lbc-crd-chart-version" = "3.8.0"
+                    "hops.ops.com.ai/lbc-crd-target" = "ProviderConfig/test-kubernetes|ProviderConfig/test-cluster"
+                }
                 status.conditions = [{type = "Established", status = "True"}]
             }
         }
@@ -65,6 +74,7 @@ _crdAssertions = [
                 apiVersion = "apiextensions.k8s.io/v1"
                 kind = "CustomResourceDefinition"
                 metadata.name = crd.name
+                metadata.annotations = {"hops.ops.com.ai/lbc-crd-target" = "ProviderConfig/test-kubernetes|ProviderConfig/test-cluster"}
             }
         }
     } for crd in _crds
@@ -311,6 +321,88 @@ _items = [
         }
     }
 
+    metav1alpha1.CompositionTest {
+        metadata.name = "retargeted-crds-do-not-reuse-previous-cluster-readiness"
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            timeoutSeconds = 60
+            validate = False
+            xr = {
+                apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                kind = "LBCStack"
+                metadata.name = "aws-load-balancer-controller"
+                spec = {
+                    clusterName = "new-cluster"
+                    kubernetesProviderConfigRef = {name = "new-kubernetes", kind = "ProviderConfig"}
+                    helmProviderConfigRef = {name = "new-helm", kind = "ProviderConfig"}
+                    aws.region = "us-east-1"
+                }
+            }
+            observedResources = [_oldRelease] + _readyCRDs
+            assertResources = [{
+                apiVersion = "helm.m.crossplane.io/v1beta1"
+                kind = "Release"
+                metadata.name = "aws-load-balancer-controller"
+                spec = {
+                    providerConfigRef = {name = "test-cluster", kind = "ProviderConfig"}
+                    forProvider = {
+                        chart.version = "3.5.0"
+                        values.clusterName = "test-cluster"
+                    }
+                }
+            }, {
+                apiVersion = "kubernetes.m.crossplane.io/v1alpha1"
+                kind = "Object"
+                metadata.name = _crds[0].resourceName
+                spec = {
+                    providerConfigRef = {name = "new-kubernetes", kind = "ProviderConfig"}
+                    forProvider.manifest.metadata.annotations = {"hops.ops.com.ai/lbc-crd-target" = "ProviderConfig/new-kubernetes|ProviderConfig/new-helm"}
+                }
+            }]
+        }
+    }
+
 ]
 
-items = _items
+# All seven Objects exist but one does not satisfy each guard independently.
+_gateCases = [
+    {name = "stale-version", version = "3.5.0", established = "True", synced = "True", ready = "True"}
+    {name = "not-established", version = "3.8.0", established = "False", synced = "True", ready = "True"}
+    {name = "not-synced", version = "3.8.0", established = "True", synced = "False", ready = "True"}
+    {name = "not-ready", version = "3.8.0", established = "True", synced = "True", ready = "False"}
+]
+
+items = _items + [
+    metav1alpha1.CompositionTest {
+        metadata.name = "bundled-crds-gate-" + case.name
+        spec = {
+            compositionPath = "apis/lbcstacks/composition.yaml"
+            xrdPath = "apis/lbcstacks/definition.yaml"
+            timeoutSeconds = 60
+            validate = False
+            xr = _crdXR
+            observedResources = [_oldRelease] + _readyCRDs[:6] + [{
+                apiVersion = "kubernetes.m.crossplane.io/v1alpha1"
+                kind = "Object"
+                metadata = _readyCRDs[6].metadata
+                status = {
+                    conditions = [{type = "Ready", status = case.ready}, {type = "Synced", status = case.synced}]
+                    atProvider.manifest = {
+                        metadata.annotations = {
+                            "hops.ops.com.ai/lbc-crd-chart-version" = case.version
+                            "hops.ops.com.ai/lbc-crd-target" = "ProviderConfig/test-kubernetes|ProviderConfig/test-cluster"
+                        }
+                        status.conditions = [{type = "Established", status = case.established}]
+                    }
+                }
+            }]
+            assertResources = _crdAssertions + [{
+                apiVersion = "helm.m.crossplane.io/v1beta1"
+                kind = "Release"
+                metadata.name = "aws-load-balancer-controller"
+                spec.forProvider.chart.version = "3.5.0"
+            }]
+        }
+    } for case in _gateCases
+]

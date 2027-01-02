@@ -1,5 +1,9 @@
 # CRDs are cluster APIs. Never delete them when the stack or management is removed.
 {{- $manageBundledCRDs := and $crdProviderConfigRef (eq $selectedChartVersion $defaultChartVersion) }}
+{{- $crdTarget := "" }}
+{{- if $crdProviderConfigRef }}
+  {{- $crdTarget = printf "%s/%s|%s/%s" ($crdProviderConfigRef.kind | default "ProviderConfig") $crdProviderConfigRef.name $state.helm.providerConfigRef.kind $state.helm.providerConfigRef.name }}
+{{- end }}
 {{- $crdManagementPolicies := list }}
 {{- range $policy := (list "Observe" "Create" "Update") }}
   {{- if and (or (eq $policy "Observe") $manageBundledCRDs) (or (has "*" $state.managementPolicies) (has $policy $state.managementPolicies)) }}

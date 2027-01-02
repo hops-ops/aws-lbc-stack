@@ -23,12 +23,16 @@
 apiVersion: helm.m.crossplane.io/v1beta1
 kind: Release
 metadata:
-  name: {{ $state.helm.releaseName }}
+  name: {{ if $holdRelease }}{{ dig "metadata" "name" $state.helm.releaseName $helmReleaseResource }}{{ else }}{{ $state.helm.releaseName }}{{ end }}
   annotations:
     {{ setResourceNameAnnotation "helm-release-alb" }}
   labels: {{ $state.labels | toJson }}
 spec:
   managementPolicies: {{ $state.managementPolicies | toJson }}
+  {{- if $holdRelease }}
+  forProvider: {{ toYaml $helmReleaseResource.spec.forProvider | nindent 4 }}
+  providerConfigRef: {{ toYaml ($helmReleaseResource.spec.providerConfigRef | default $state.helm.providerConfigRef) | nindent 4 }}
+  {{- else }}
   forProvider:
     chart:
       name: aws-load-balancer-controller
@@ -42,9 +46,10 @@ spec:
     values:
       {{- toYaml $mergedValues | nindent 6 }}
     {{- end }}
-  rollbackLimit: 3
   providerConfigRef:
     name: {{ $state.helm.providerConfigRef.name }}
     kind: {{ $state.helm.providerConfigRef.kind }}
+  {{- end }}
+  rollbackLimit: 3
 
 {{- end }}

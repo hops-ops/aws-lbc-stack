@@ -25,6 +25,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: albtargetcontrolconfigs.elbv2.k8s.aws
       spec:
         group: elbv2.k8s.aws
@@ -248,6 +249,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: globalaccelerators.aga.k8s.aws
       spec:
         group: aga.k8s.aws
@@ -708,6 +710,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: ingressclassparams.elbv2.k8s.aws
       spec:
         group: elbv2.k8s.aws
@@ -1029,6 +1032,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: targetgroupbindings.elbv2.k8s.aws
       spec:
         group: elbv2.k8s.aws
@@ -1647,6 +1651,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: listenerruleconfigurations.gateway.k8s.aws
       spec:
         group: gateway.k8s.aws
@@ -2553,6 +2558,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: loadbalancerconfigurations.gateway.k8s.aws
       spec:
         group: gateway.k8s.aws
@@ -3284,6 +3290,7 @@ spec:
         annotations:
           controller-gen.kubebuilder.io/version: v0.19.0
           hops.ops.com.ai/lbc-crd-chart-version: 3.8.0
+          hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}
         name: targetgroupconfigurations.gateway.k8s.aws
       spec:
         group: gateway.k8s.aws

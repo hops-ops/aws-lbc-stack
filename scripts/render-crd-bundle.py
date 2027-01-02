@@ -41,8 +41,13 @@ def generate(crds, version):
                   '  forProvider:',
                   '    manifest:',
                   '      {{- if $manageBundledCRDs }}']
-        crd['metadata'].setdefault('annotations', {})['hops.ops.com.ai/lbc-crd-chart-version'] = version
-        lines += ['      ' + line if line else '' for line in yaml.safe_dump(crd, sort_keys=False, width=120).splitlines()]
+        annotations = crd['metadata'].setdefault('annotations', {})
+        annotations['hops.ops.com.ai/lbc-crd-chart-version'] = version
+        annotations['hops.ops.com.ai/lbc-crd-target'] = 'HOPS_LBC_CRD_TARGET'
+        manifest = yaml.safe_dump(crd, sort_keys=False, width=120)
+        manifest = manifest.replace('hops.ops.com.ai/lbc-crd-target: HOPS_LBC_CRD_TARGET',
+                                    'hops.ops.com.ai/lbc-crd-target: {{ $crdTarget | quote }}')
+        lines += ['      ' + line if line else '' for line in manifest.splitlines()]
         lines += ['      {{- else }}',
                   '      {{- toYaml (dig "resource" "spec" "forProvider" "manifest" (dict) (get $observed $crdKey)) | nindent 6 }}',
                   '      {{- end }}',
