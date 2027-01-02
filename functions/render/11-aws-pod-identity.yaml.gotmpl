@@ -4,18 +4,39 @@
 #
 
 {{- $identity := $state.aws.podIdentity }}
+{{- $podIdentityName := $state.podIdentityName }}
+{{- $releaseName := $state.helm.releaseName }}
+{{- $heldIdentitySpec := dict }}
+{{- $identityClusterName := $state.clusterName }}
+{{- $identityRegion := $state.aws.region }}
+{{- $identityNamespace := $state.serviceAccount.namespace }}
+{{- if and $holdRelease $releaseChartVersion }}
+  {{- $releaseName = dig "metadata" "name" $releaseName $helmReleaseResource }}
+  {{- if $podIdentityResource.spec }}
+    {{- $podIdentityName = dig "metadata" "name" $podIdentityName $podIdentityResource }}
+    {{- $heldIdentitySpec = omit $podIdentityResource.spec "crossplane" "managementPolicies" }}
+  {{- else }}
+    {{- $heldValues := $helmReleaseResource.spec.forProvider.values | default dict }}
+    {{- $identityClusterName = $heldValues.clusterName | default $identityClusterName }}
+    {{- $identityRegion = $heldValues.region | default $identityRegion }}
+    {{- $identityNamespace = $helmReleaseResource.spec.forProvider.namespace | default $identityNamespace }}
+  {{- end }}
+{{- end }}
 ---
 apiVersion: aws.hops.ops.com.ai/v1alpha1
 kind: PodIdentity
 metadata:
-  name: {{ $state.podIdentityName }}
+  name: {{ $podIdentityName }}
   annotations:
     {{ setResourceNameAnnotation "pod-identity" }}
   labels: {{ $state.labels | toJson }}
 spec:
   managementPolicies: {{ dig "managementPolicies" $state.managementPolicies $identity | toJson }}
-  clusterName: {{ $state.clusterName }}
-  region: {{ $state.aws.region }}
+  {{- if $heldIdentitySpec }}
+  {{- toYaml $heldIdentitySpec | nindent 2 }}
+  {{- else }}
+  clusterName: {{ $identityClusterName }}
+  region: {{ $identityRegion }}
   providerConfigRef:
     name: {{ $state.aws.providerConfigRef.name }}
     kind: {{ $state.aws.providerConfigRef.kind }}
@@ -36,7 +57,7 @@ spec:
   {{- end }}
   serviceAccount:
     name: {{ $state.serviceAccount.name }}
-    namespace: {{ $state.serviceAccount.namespace }}
+    namespace: {{ $identityNamespace }}
   {{- if hasKey $identity "managedPolicyArns" }}
   managedPolicyArns: {{ $identity.managedPolicyArns | toJson }}
   {{- end }}
@@ -294,6 +315,7 @@ spec:
         }
   {{- end }}
   tags: {{ $state.aws.tags | toJson }}
+  {{- end }}
 
 # ==============================================================================
 # Usage: Protect PodIdentity from deletion until Helm release is deleted
@@ -314,11 +336,11 @@ spec:
     apiVersion: aws.hops.ops.com.ai/v1alpha1
     kind: PodIdentity
     resourceRef:
-      name: {{ $state.podIdentityName }}
+      name: {{ $podIdentityName }}
   by:
     apiVersion: helm.m.crossplane.io/v1beta1
     kind: Release
     resourceRef:
-      name: {{ $state.helm.releaseName }}
+      name: {{ $releaseName }}
   replayDeletion: true
 {{- end }}

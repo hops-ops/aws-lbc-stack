@@ -38,9 +38,29 @@ _oldRelease = {
         providerConfigRef = {name = "test-cluster", kind = "ProviderConfig"}
         forProvider = {
             chart = {name = "aws-load-balancer-controller", version = "3.5.0"}
+            namespace = "kube-system"
             values = {clusterName = "test-cluster"}
         }
     }
+    status.conditions = [{type = "Ready", status = "True"}, {type = "Synced", status = "True"}]
+}
+_oldIdentity = {
+    apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+    kind = "PodIdentity"
+    metadata = {
+        name = "aws-load-balancer-controller"
+        annotations = {"crossplane.io/composition-resource-name" = "pod-identity"}
+    }
+    spec = {
+        clusterName = "test-cluster"
+        region = "us-east-1"
+        providerConfigRef = {name = "old-aws", kind = "ProviderConfig"}
+        serviceAccount = {name = "aws-load-balancer-controller", namespace = "kube-system"}
+        inlinePolicy = []
+        crossplane.resourceRefs = []
+        managementPolicies = ["*"]
+    }
+    status.conditions = [{type = "Ready", status = "True"}, {type = "Synced", status = "True"}]
 }
 _readyCRDs = [
     {
@@ -334,12 +354,16 @@ _items = [
                 metadata.name = "aws-load-balancer-controller"
                 spec = {
                     clusterName = "new-cluster"
+                    name = "new-controller"
+                    namespace = "new-namespace"
+                    awsProviderConfigRef = {name = "new-aws", kind = "ProviderConfig"}
                     kubernetesProviderConfigRef = {name = "new-kubernetes", kind = "ProviderConfig"}
                     helmProviderConfigRef = {name = "new-helm", kind = "ProviderConfig"}
                     aws.region = "us-east-1"
+                    aws.podIdentity.name = "new-identity"
                 }
             }
-            observedResources = [_oldRelease] + _readyCRDs
+            observedResources = [_oldRelease, _oldIdentity] + _readyCRDs
             assertResources = [{
                 apiVersion = "helm.m.crossplane.io/v1beta1"
                 kind = "Release"
@@ -348,8 +372,27 @@ _items = [
                     providerConfigRef = {name = "test-cluster", kind = "ProviderConfig"}
                     forProvider = {
                         chart.version = "3.5.0"
+                        namespace = "kube-system"
                         values.clusterName = "test-cluster"
                     }
+                }
+            }, {
+                apiVersion = "aws.hops.ops.com.ai/v1alpha1"
+                kind = "PodIdentity"
+                metadata.name = "aws-load-balancer-controller"
+                spec = {
+                    clusterName = "test-cluster"
+                    providerConfigRef = {name = "old-aws", kind = "ProviderConfig"}
+                    serviceAccount = {name = "aws-load-balancer-controller", namespace = "kube-system"}
+                    inlinePolicy = []
+                }
+            }, {
+                apiVersion = "protection.crossplane.io/v1beta1"
+                kind = "Usage"
+                metadata.name = "aws-load-balancer-controller-delete-helm-lbc-before-pod-identity"
+                spec = {
+                    of.resourceRef.name = "aws-load-balancer-controller"
+                    by.resourceRef.name = "aws-load-balancer-controller"
                 }
             }, {
                 apiVersion = "kubernetes.m.crossplane.io/v1alpha1"
